@@ -9,10 +9,7 @@ pub struct Camera {
     pub camera_position: Tuple,
     pub camera_front: Tuple,
     camera_up: Tuple,
-    sensivity: f32,
-    pub camera_speed: f32,
-    delta_time: f32,
-    last_frame: f32,
+    sensitivity: f32,
     last_x: f32,
     last_y: f32,
     yaw: f32,
@@ -27,10 +24,7 @@ impl Camera {
             camera_front: vector(0., 0., -1.),
             camera_up: vector(0., 1., 0.),
             fov: 45.0,
-            sensivity: 0.1,
-            camera_speed: 2.5,
-            delta_time: 0.,
-            last_frame: 0.,
+            sensitivity: 0.1,
             last_x: (width / 2) as f32,
             last_y: (height / 2) as f32,
             yaw: -90.,
@@ -57,14 +51,9 @@ impl Camera {
         let yoffset = self.last_y - ypos;
         self.last_x = xpos;
         self.last_y = ypos;
-        self.yaw += xoffset * self.sensivity;
-        self.pitch -= yoffset * self.sensivity;
-        if self.pitch > 89.0 {
-            self.pitch = 89.0;
-        }
-        if self.pitch < -89.0 {
-            self.pitch = -89.0;
-        }
+        self.yaw += xoffset * self.sensitivity;
+        self.pitch -= yoffset * self.sensitivity;
+        self.pitch = self.pitch.clamp(-89., 89.);
         self.camera_front = vector(
             self.yaw.to_radians().cos() * self.pitch.to_radians().cos(),
             self.pitch.to_radians().sin(),
@@ -76,39 +65,40 @@ impl Camera {
     }
 
     pub fn handle_scroll(&mut self, yoffset: f32) {
-        self.fov -= yoffset as f32;
-        if self.fov < 1.0 {
-            self.fov = 1.0;
+        self.fov = (self.fov - yoffset).clamp(1., 45.);
+    }
+
+    pub fn move_by(&mut self, forward: f32, right: f32, dt: f32) {
+        let speed = 2.5 * dt;
+        let right_axis = normalize(cross(self.camera_up, self.camera_front));
+        self.camera_position =
+            self.camera_position + (right_axis * right - self.camera_front * forward) * speed;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tuple::magnitude;
+
+    #[test]
+    fn movement_depends_on_elapsed_time() {
+        let mut a = Camera::new(800, 600);
+        let mut b = Camera::new(800, 600);
+        a.move_by(1., 0., 1.);
+        for _ in 0..60 {
+            b.move_by(1., 0., 1. / 60.);
         }
-        if self.fov > 45.0 {
-            self.fov = 45.0;
-        }
+        assert!(magnitude(a.camera_position - b.camera_position) < 1e-5);
+        assert_eq!(a.camera_position, point(0., 0., -0.5));
     }
 
-    pub fn update_delta_time(&mut self, current_frame: f32) {
-        self.delta_time = current_frame - self.last_frame;
-        self.last_frame = current_frame;
-    }
-
-    pub fn update_camera_speed(&mut self) {
-        self.camera_speed = 2.5 * self.delta_time;
-    }
-
-    pub fn handle_w(&mut self) {
-        self.camera_position = self.camera_position - (self.camera_front * self.camera_speed);
-    }
-
-    pub fn handle_s(&mut self) {
-        self.camera_position = self.camera_position + (self.camera_front * self.camera_speed);
-    }
-
-    pub fn handle_a(&mut self) {
-        self.camera_position = self.camera_position
-            + (normalize(cross(self.camera_front, self.camera_up)) * self.camera_speed);
-    }
-
-    pub fn handle_d(&mut self) {
-        self.camera_position = self.camera_position
-            - (normalize(cross(self.camera_front, self.camera_up)) * self.camera_speed);
+    #[test]
+    fn zoom_stays_in_projection_range() {
+        let mut cam = Camera::new(800, 600);
+        cam.handle_scroll(100.);
+        assert_eq!(cam.fov, 1.);
+        cam.handle_scroll(-100.);
+        assert_eq!(cam.fov, 45.);
     }
 }

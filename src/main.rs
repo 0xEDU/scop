@@ -1,19 +1,22 @@
 mod camera;
 mod demo;
+mod input;
 mod matrices;
 mod renderer;
 mod shader;
 mod tuple;
 
 use camera::Camera;
-use glfw::{Action, Context, Glfw, GlfwReceiver, Key, PWindow, WindowEvent};
+use glfw::{Context, Glfw, GlfwReceiver, PWindow, WindowEvent};
 use matrices::perspective;
 use std::ptr;
 
 const WINDOW_WIDTH: u32 = 1920;
 const WINDOW_HEIGHT: u32 = 1080;
 
-fn create_configured_window(glfw: &mut Glfw) -> (PWindow, GlfwReceiver<(f64, WindowEvent)>) {
+fn create_configured_window(
+    glfw: &mut Glfw,
+) -> Result<(PWindow, GlfwReceiver<(f64, WindowEvent)>), String> {
     glfw.window_hint(glfw::WindowHint::ContextVersionMajor(3));
     glfw.window_hint(glfw::WindowHint::ContextVersionMinor(3));
     glfw.window_hint(glfw::WindowHint::OpenGlProfile(
@@ -27,7 +30,7 @@ fn create_configured_window(glfw: &mut Glfw) -> (PWindow, GlfwReceiver<(f64, Win
             "scop",
             glfw::WindowMode::Windowed,
         )
-        .expect("Failed to create GLFW window.");
+        .ok_or("Could not create OpenGL 3.3 window")?;
     window.set_key_polling(true);
     window.set_cursor_pos_polling(true);
     window.set_cursor_mode(glfw::CursorMode::Disabled);
@@ -40,76 +43,33 @@ fn create_configured_window(glfw: &mut Glfw) -> (PWindow, GlfwReceiver<(f64, Win
             .map_or(ptr::null(), |f| f as *const _)
     });
 
-    (window, events)
+    Ok((window, events))
 }
 
 fn main() -> Result<(), String> {
-    // Init OpenGL
-    let mut glfw = glfw::init(glfw::fail_on_errors).unwrap();
-
-    // Create a window
-    let (mut window, events) = create_configured_window(&mut glfw);
+    let mut glfw = glfw::init(glfw::log_errors).map_err(|e| e.to_string())?;
+    let (mut window, events) = create_configured_window(&mut glfw)?;
     let mut cam = Camera::new(WINDOW_WIDTH, WINDOW_HEIGHT);
     let demo = demo::Demo::new()?;
+    let mut input = input::Input::default();
+    let mut last_frame = glfw.get_time();
     while !window.should_close() {
-        cam.update_delta_time(glfw.get_time() as f32);
+        glfw.poll_events();
+        input.handle_events(&mut window, &events, &mut cam);
         let (width, height) = window.get_framebuffer_size();
-        if width <= 0 || height <= 0 {
-            glfw.wait_events();
+        if window.is_iconified() || width <= 0 || height <= 0 {
+            if !window.should_close() {
+                glfw.wait_events();
+            }
+            last_frame = glfw.get_time();
             continue;
         }
+        let now = glfw.get_time();
+        input::handle_movement(&window, &mut cam, (now - last_frame) as f32);
+        last_frame = now;
         let projection = perspective(cam.fov, width as f32 / height as f32, 0.1, 100.);
         demo.draw(&cam, &projection, width, height);
-        handle_keyboard_input(&mut window, &mut cam);
-        handle_window_events(&mut window, &events, &mut cam);
         window.swap_buffers();
-        glfw.poll_events();
     }
-
     Ok(())
-}
-
-fn handle_window_events(
-    window: &mut glfw::Window,
-    events: &GlfwReceiver<(f64, WindowEvent)>,
-    cam: &mut Camera,
-) {
-    for (_, event) in glfw::flush_messages(events) {
-        match event {
-            glfw::WindowEvent::Key(Key::Escape, _, Action::Press, _) => {
-                window.set_should_close(true)
-            }
-            glfw::WindowEvent::CursorPos(xpos, ypos) => {
-                cam.handle_cursor(xpos as f32, ypos as f32);
-            }
-            glfw::WindowEvent::Scroll(_, yoffset) => {
-                cam.handle_scroll(yoffset as f32);
-            }
-            _ => {}
-        }
-    }
-}
-
-fn handle_keyboard_input(window: &mut glfw::Window, cam: &mut Camera) {
-    if window.get_key(Key::Enter) == Action::Press {
-        window.set_cursor_mode(glfw::CursorMode::Normal);
-    }
-
-    cam.update_camera_speed();
-    if window.get_key(Key::W) == Action::Press {
-        cam.handle_w();
-    }
-    if window.get_key(Key::S) == Action::Press {
-        cam.handle_s();
-    }
-    if window.get_key(Key::A) == Action::Press {
-        cam.handle_a();
-    }
-    if window.get_key(Key::D) == Action::Press {
-        cam.handle_d();
-    }
-    if window.get_key(Key::P) == Action::Press {
-        // Draw wireframe polygons
-        unsafe { gl::PolygonMode(gl::FRONT_AND_BACK, gl::LINE) };
-    }
 }
