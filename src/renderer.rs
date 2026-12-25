@@ -1,4 +1,4 @@
-use crate::{matrices::Matrix, shader::Shader};
+use crate::{geometry::Mat4, shader::Shader};
 use std::mem::{offset_of, size_of, size_of_val};
 
 #[repr(C)]
@@ -61,7 +61,7 @@ impl Renderer {
         }
     }
 
-    pub fn draw(&self, shader: &Shader, model: &Matrix) {
+    pub fn draw(&self, shader: &Shader, model: &Mat4) {
         shader.use_program();
         shader.set_matrix(c"model", model);
         unsafe {

@@ -1,4 +1,4 @@
-use crate::{geometry::Vec3, matrices::Matrix};
+use crate::geometry::{Mat4, Vec3};
 use std::{
     ffi::{CStr, CString},
     fs, ptr,
@@ -91,7 +91,7 @@ impl Shader {
         }
     }
 
-    pub fn set_matrix(&self, name: &CStr, m: &Matrix) {
+    pub fn set_matrix(&self, name: &CStr, m: &Mat4) {
         unsafe {
             gl::UniformMatrix4fv(
                 gl::GetUniformLocation(self.id, name.as_ptr()),

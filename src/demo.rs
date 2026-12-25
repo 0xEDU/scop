@@ -1,7 +1,7 @@
 use crate::{
     camera::Camera,
+    geometry::Mat4,
     geometry::Vec3,
-    matrices::Matrix,
     renderer::{Renderer, Texture, Vertex},
     shader::Shader,
 };
@@ -78,7 +78,7 @@ impl Demo {
         })
     }
 
-    pub fn draw(&self, cam: &Camera, projection: &Matrix, width: i32, height: i32) {
+    pub fn draw(&self, cam: &Camera, projection: &Mat4, width: i32, height: i32) {
         self.renderer.begin_frame(width, height);
         let view = cam.look_at();
         for shader in [&self.light, &self.shader] {
@@ -90,18 +90,16 @@ impl Demo {
         self.shader.set_vec3(c"viewPos", cam.camera_position);
         self.diffuse.bind(0);
         self.specular.bind(1);
-        let axis = Vec3::new(1., 0.3, 0.5).normalize();
+        let axis = Vec3::new(1., 0.3, 0.5);
         for (i, position) in self.cubes.iter().enumerate() {
-            let rotation = Matrix::from_axis_angle(axis, (20. * i as f32).to_radians());
-            self.renderer.draw(
-                &self.shader,
-                &(Matrix::from_translation(*position) * rotation),
-            );
+            let rotation = Mat4::rotation(axis, (20. * i as f32).to_radians());
+            self.renderer
+                .draw(&self.shader, &(Mat4::translation(*position) * rotation));
         }
         for position in self.lights {
             self.renderer.draw(
                 &self.light,
-                &(Matrix::from_translation(position) * Matrix::from_scale(0.2)),
+                &(Mat4::translation(position) * Mat4::scale(0.2)),
             );
         }
     }

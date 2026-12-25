@@ -2,13 +2,13 @@ mod camera;
 mod demo;
 pub mod geometry;
 mod input;
-mod matrices;
+
 mod renderer;
 mod shader;
 
 use camera::Camera;
+use geometry::Mat4;
 use glfw::{Context, Glfw, GlfwReceiver, PWindow, WindowEvent};
-use matrices::perspective;
 use std::ptr;
 
 const WINDOW_WIDTH: u32 = 1920;
@@ -67,7 +67,12 @@ fn main() -> Result<(), String> {
         let now = glfw.get_time();
         input::handle_movement(&window, &mut cam, (now - last_frame) as f32);
         last_frame = now;
-        let projection = perspective(cam.fov, width as f32 / height as f32, 0.1, 100.);
+        let projection = Mat4::perspective(
+            cam.fov.to_radians(),
+            width as f32 / height as f32,
+            0.1,
+            100.,
+        );
         demo.draw(&cam, &projection, width, height);
         window.swap_buffers();
     }

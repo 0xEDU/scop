@@ -1,4 +1,4 @@
-use crate::{geometry::Vec3, matrices::Matrix};
+use crate::geometry::{Mat4, Vec3};
 pub struct Camera {
     pub fov: f32,
     pub camera_position: Vec3,
@@ -28,8 +28,8 @@ impl Camera {
         }
     }
 
-    pub fn look_at(&self) -> Matrix {
-        Matrix::look_at(
+    pub fn look_at(&self) -> Mat4 {
+        Mat4::look_at(
             self.camera_position,
             self.camera_position - self.camera_front,
             self.camera_up,
