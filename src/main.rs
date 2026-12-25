@@ -1,10 +1,10 @@
 mod camera;
 mod demo;
+pub mod geometry;
 mod input;
 mod matrices;
 mod renderer;
 mod shader;
-mod tuple;
 
 use camera::Camera;
 use glfw::{Context, Glfw, GlfwReceiver, PWindow, WindowEvent};

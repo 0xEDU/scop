@@ -1,14 +1,9 @@
-use crate::tuple::{cross, normalize, Tuple};
-use crate::{
-    matrices::Matrix,
-    tuple::{point, vector},
-};
-
+use crate::{geometry::Vec3, matrices::Matrix};
 pub struct Camera {
     pub fov: f32,
-    pub camera_position: Tuple,
-    pub camera_front: Tuple,
-    camera_up: Tuple,
+    pub camera_position: Vec3,
+    pub camera_front: Vec3,
+    camera_up: Vec3,
     sensitivity: f32,
     last_x: f32,
     last_y: f32,
@@ -20,9 +15,9 @@ pub struct Camera {
 impl Camera {
     pub fn new(width: u32, height: u32) -> Self {
         Self {
-            camera_position: point(0., 0., -3.),
-            camera_front: vector(0., 0., -1.),
-            camera_up: vector(0., 1., 0.),
+            camera_position: Vec3::new(0., 0., -3.),
+            camera_front: Vec3::new(0., 0., -1.),
+            camera_up: Vec3::new(0., 1., 0.),
             fov: 45.0,
             sensitivity: 0.1,
             last_x: (width / 2) as f32,
@@ -54,14 +49,11 @@ impl Camera {
         self.yaw += xoffset * self.sensitivity;
         self.pitch -= yoffset * self.sensitivity;
         self.pitch = self.pitch.clamp(-89., 89.);
-        self.camera_front = vector(
-            self.yaw.to_radians().cos() * self.pitch.to_radians().cos(),
-            self.pitch.to_radians().sin(),
-            self.yaw.to_radians().sin() * self.pitch.to_radians().cos(),
-        );
-        self.camera_front = normalize(self.camera_front);
-        let camera_right = normalize(cross(self.camera_front, vector(0., 1., 0.)));
-        self.camera_up = normalize(cross(camera_right, self.camera_front));
+        let (sy, cy) = self.yaw.to_radians().sin_cos();
+        let (sp, cp) = self.pitch.to_radians().sin_cos();
+        self.camera_front = Vec3::new(cy * cp, sp, sy * cp).normalize();
+        let right = self.camera_front.cross(Vec3::new(0., 1., 0.)).normalize();
+        self.camera_up = right.cross(self.camera_front).normalize();
     }
 
     pub fn handle_scroll(&mut self, yoffset: f32) {
@@ -70,7 +62,7 @@ impl Camera {
 
     pub fn move_by(&mut self, forward: f32, right: f32, dt: f32) {
         let speed = 2.5 * dt;
-        let right_axis = normalize(cross(self.camera_up, self.camera_front));
+        let right_axis = self.camera_up.cross(self.camera_front).normalize();
         self.camera_position =
             self.camera_position + (right_axis * right - self.camera_front * forward) * speed;
     }
@@ -79,7 +71,6 @@ impl Camera {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tuple::magnitude;
 
     #[test]
     fn movement_depends_on_elapsed_time() {
@@ -89,8 +80,8 @@ mod tests {
         for _ in 0..60 {
             b.move_by(1., 0., 1. / 60.);
         }
-        assert!(magnitude(a.camera_position - b.camera_position) < 1e-5);
-        assert_eq!(a.camera_position, point(0., 0., -0.5));
+        assert!((a.camera_position - b.camera_position).length() < 1e-5);
+        assert_eq!(a.camera_position, Vec3::new(0., 0., -0.5));
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use crate::{matrices::Matrix, tuple::Tuple};
+use crate::{geometry::Vec3, matrices::Matrix};
 use std::{
     ffi::{CStr, CString},
     fs, ptr,
@@ -102,13 +102,7 @@ impl Shader {
         }
     }
 
-    pub fn set_vector(&self, name: &CStr, x: f32, y: f32, z: f32) {
-        unsafe {
-            gl::Uniform3f(gl::GetUniformLocation(self.id, name.as_ptr()), x, y, z);
-        }
-    }
-
-    pub fn set_tuple(&self, name: &CStr, t: Tuple) {
+    pub fn set_vec3(&self, name: &CStr, t: Vec3) {
         unsafe {
             gl::Uniform3f(
                 gl::GetUniformLocation(self.id, name.as_ptr()),
