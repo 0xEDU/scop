@@ -14,6 +14,9 @@ pub(super) fn parse(reader: impl BufRead) -> Result<Model, ObjError> {
             reason,
         })?;
     }
+    if model.face_count == 0 {
+        return Err(ObjError::NoFaces);
+    }
     Ok(model)
 }
 
@@ -36,8 +39,13 @@ fn parse_record(model: &mut Model, record: &str) -> Result<(), String> {
             let face = fields
                 .map(|field| face_vertex(model, field))
                 .collect::<Result<Vec<_>, _>>()?;
-            let triangle = face.try_into().map_err(|_| "expected a triangular face")?;
-            model.triangles.push(triangle);
+            if face.len() < 3 {
+                return Err("face requires at least 3 vertices".into());
+            }
+            // Fan triangulation preserves the winding of convex faces.
+            for edge in face[1..].windows(2) {
+                model.triangles.push([face[0], edge[0], edge[1]]);
+            }
             model.face_count += 1;
         }
         _ => {}
@@ -109,9 +117,9 @@ mod tests {
 
     #[test]
     fn reads_independent_attributes_and_ignores_metadata() {
-        let data = b" # comment\r\n\t\r\no model\nmtllib missing.mtl\n v\t1 2 -3 1#xyz\r\nvt 0.5\nvt 1 2 3\nvn 0 1 0\n";
+        let data = b" # comment\r\n\t\r\no model\nmtllib missing.mtl\n v\t1 2 -3 1#xyz\r\nvt 0.5\nvt 1 2 3\nvn 0 1 0\nv 0 0 0\nv 1 0 0\nf 1 2 3\n";
         let model = parse(&data[..]).unwrap();
-        assert_eq!(model.positions, [Vec3::new(1., 2., -3.)]);
+        assert_eq!(model.positions[0], Vec3::new(1., 2., -3.));
         assert_eq!(model.tex_coords, [[0.5, 0.], [1., 2.]]);
         assert_eq!(model.normals, [Vec3::new(0., 1., 0.)]);
     }
@@ -196,6 +204,40 @@ mod tests {
                 ),
                 "{field}"
             );
+        }
+    }
+
+    #[test]
+    fn triangulates_convex_faces_in_source_order() {
+        let input = format!("{ATTRIBUTES}v 1 1 0\nv 0.5 2 0\nf 1 3 4 2\nf 1/1/1 2 4 5/2/1 3");
+        let model = parse(input.as_bytes()).unwrap();
+        assert_eq!(model.face_count, 2);
+        let indices: Vec<_> = model
+            .triangles
+            .iter()
+            .map(|t| t.map(|v| v.position))
+            .collect();
+        assert_eq!(
+            indices,
+            [[0, 2, 3], [0, 3, 1], [0, 1, 3], [0, 3, 4], [0, 4, 2]]
+        );
+        assert_eq!(model.triangles[2][0], model.triangles[4][0]);
+        assert_eq!(model.triangles[3][2], model.triangles[4][1]);
+        assert_eq!(model.triangles[4][1].tex_coord, Some(1));
+        assert_eq!(model.triangles[4][1].normal, Some(0));
+    }
+
+    #[test]
+    fn requires_faces_with_at_least_three_vertices() {
+        for data in ["", "# comment", ATTRIBUTES] {
+            assert!(matches!(parse(data.as_bytes()), Err(ObjError::NoFaces)));
+        }
+        for face in ["f", "f 1", "f 1 2"] {
+            let input = format!("{ATTRIBUTES}{face}");
+            assert!(matches!(
+                parse(input.as_bytes()),
+                Err(ObjError::Record { line: 7, .. })
+            ));
         }
     }
 }
