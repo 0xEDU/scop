@@ -1,7 +1,4 @@
-use std::fmt;
 use std::ops;
-
-
 
 use crate::tuple::cross;
 use crate::tuple::dot;
@@ -10,10 +7,10 @@ use crate::tuple::Tuple;
 use crate::tuple::Vector;
 
 /* Matrix declaration and implementation ==================================== */
-#[derive(Clone, Copy)]
+/// Column-major data[column][row], uploaded to GLSL without transposition.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Matrix {
     pub data: [[f32; 4]; 4],
-    pub size: usize,
 }
 
 impl Matrix {
@@ -21,7 +18,6 @@ impl Matrix {
     pub fn new() -> Self {
         Matrix {
             data: [[0.0; 4]; 4],
-            size: 4,
         }
     }
 
@@ -54,120 +50,29 @@ impl Matrix {
         m
     }
 
-
-    // pub fn from_angle_z(angle: f32) -> Self {
-    //     let mut m = Matrix::identity();
-    //     m.data[0][0] = angle.cos();
-    //     m.data[0][1] = angle.sin();
-    //     m.data[1][0] = -angle.sin();
-    //     m.data[1][1] = angle.cos();
-    //     m
-    // }
-    //
-    // pub fn from_angle_x(angle: f32) -> Self {
-    //     let mut m = Matrix::identity();
-    //     let theta = Deg(angle);
-    //     let (s, c) = theta.sin_cos();
-    //     m.data[1][1] = c;
-    //     m.data[1][2] = -s;
-    //     m.data[2][1] = s;
-    //     m.data[2][2] = c;
-    //     m
-    // }
-
     pub fn from_axis_angle(axis: Vector, angle: f32) -> Self {
         let mut m = Matrix::new();
         let (s, c) = angle.sin_cos();
-        let _1subc = 1. - c;
-        m.data[0][0] = _1subc * axis.x * axis.x + c;
-        m.data[0][1] = _1subc * axis.x * axis.y + s * axis.z;
-        m.data[0][2] = _1subc * axis.x * axis.z - s * axis.y;
-        m.data[1][0] = _1subc * axis.x * axis.y - s * axis.z;
-        m.data[1][1] = _1subc * axis.y * axis.y + c;
-        m.data[1][2] = _1subc * axis.y * axis.z + s * axis.x;
-        m.data[2][0] = _1subc * axis.x * axis.z + s * axis.y;
-        m.data[2][1] = _1subc * axis.y * axis.z - s * axis.x;
-        m.data[2][2] = _1subc * axis.z * axis.z + c;
+        let one_minus_cos = 1. - c;
+        m.data[0][0] = one_minus_cos * axis.x * axis.x + c;
+        m.data[0][1] = one_minus_cos * axis.x * axis.y + s * axis.z;
+        m.data[0][2] = one_minus_cos * axis.x * axis.z - s * axis.y;
+        m.data[1][0] = one_minus_cos * axis.x * axis.y - s * axis.z;
+        m.data[1][1] = one_minus_cos * axis.y * axis.y + c;
+        m.data[1][2] = one_minus_cos * axis.y * axis.z + s * axis.x;
+        m.data[2][0] = one_minus_cos * axis.x * axis.z + s * axis.y;
+        m.data[2][1] = one_minus_cos * axis.y * axis.z - s * axis.x;
+        m.data[2][2] = one_minus_cos * axis.z * axis.z + c;
         m.data[3][3] = 1.;
         m
     }
     /* --------------------------------------------------------------------- */
 
-    /* Matrix opeartions --------------------------------------------------- */
-    // pub fn transpose(&self) -> Matrix {
-    //     let mut t = Matrix::new();
-    //     for i in 0..4 {
-    //         for j in 0..4 {
-    //             t.data[i][j] = self.data[j][i];
-    //         }
-    //     }
-    //     t
-    // }
-    //
-    // pub fn determinant(&self) -> f32 {
-    //     let mut det: f32 = 0.0;
-    //     if self.size == 2 {
-    //         return (self.data[0][0] * self.data[1][1]) - (self.data[0][1] * self.data[1][0])
-    //     }
-    //     for i in 0..self.size {
-    //         det += self.data[0][i] * self.cofactor(0, i);
-    //     }
-    //     det
-    // }
-
-    // pub fn submatrix(&self, row: usize, col: usize) -> Matrix {
-    //     let mut sub_matrix = Matrix::new();
-    //
-    //     let mut sub_row = 0;
-    //     for i in 0..4 {
-    //         if i == row {
-    //             continue;
-    //         }
-    //
-    //         let mut sub_col = 0;
-    //         for j in 0..4 {
-    //             if j == col {
-    //                 continue;
-    //             }
-    //             sub_matrix.data[sub_row][sub_col] = self.data[i][j];
-    //             sub_col += 1;
-    //         }
-    //         sub_row += 1;
-    //     }
-    //     sub_matrix.size  = self.size - 1;
-    //     sub_matrix
-    // }
-    //
-    // pub fn minor(&self, row: usize, col: usize) -> f32 {
-    //     let sub_matrix = self.submatrix(row, col);
-    //     sub_matrix.determinant()
-    // }
-    //
-    // pub fn cofactor(&self, row: usize, col: usize) -> f32 {
-    //     let minor = self.minor(row, col);
-    //     if (col + row) % 2 == 0 { minor } else { minor * -1.0 }
-    // }
-    //
-    // pub fn is_invertible(&self) -> bool {
-    //     if self.determinant() == 0.0 { false } else { true }
-    // }
-    //
-    // pub fn inverse(&self) -> Result<Matrix, ()> {
-    //     if !self.is_invertible() {
-    //         return Err(());
-    //     }
-    //     let mut inverted: Matrix = Matrix::new();
-    //     inverted.size = self.size;
-    //     for row in 0..self.size {
-    //         for col in 0..self.size {
-    //             let c = self.cofactor(row, col);
-    //             inverted.data[col][row] = c / self.determinant();
-    //         }
-    //     }
-    //     Ok(inverted)
-    // }
-
-    pub fn look_at(camera_position: Tuple, camera_target_position: Tuple, up_vector: Tuple) -> Self {
+    pub fn look_at(
+        camera_position: Tuple,
+        camera_target_position: Tuple,
+        up_vector: Tuple,
+    ) -> Self {
         let mut m = Matrix::identity();
 
         let camera_direction = normalize(camera_target_position - camera_position);
@@ -197,37 +102,13 @@ impl Matrix {
 /* ========================================================================== */
 
 /* Operator overloads for Matrix ============================================ */
-impl fmt::Display for Matrix {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for row in &self.data {
-            for &value in row {
-                write!(f, "{:10.5} ", value)?
-            }
-            writeln!(f)?;
-        }
-        Ok(())
-    }
-}
-
-impl std::cmp::PartialEq<Matrix> for Matrix {
-    fn eq(&self, rhs: &Self) -> bool {
-        self.data == rhs.data
-    }
-}
-
-impl std::cmp::Eq for Matrix {}
-
-impl ops::Mul<Matrix> for Matrix {
-    type Output = Matrix;
-
-    fn mul(self, rhs: Matrix) -> Self::Output {
-        let mut product: Matrix = Matrix::new();
-        for row in 0..4 {
-            for col in 0..4 {
-                product.data[row][col] = self.data[row][0] * rhs.data[0][col] +
-                                         self.data[row][1] * rhs.data[1][col] +
-                                         self.data[row][2] * rhs.data[2][col] +
-                                         self.data[row][3] * rhs.data[3][col] as f32
+impl ops::Mul for Matrix {
+    type Output = Self;
+    fn mul(self, rhs: Self) -> Self {
+        let mut product = Self::new();
+        for col in 0..4 {
+            for row in 0..4 {
+                product.data[col][row] = (0..4).map(|k| self.data[k][row] * rhs.data[col][k]).sum();
             }
         }
         product
@@ -236,19 +117,22 @@ impl ops::Mul<Matrix> for Matrix {
 
 impl ops::Mul<Tuple> for Matrix {
     type Output = Tuple;
-
-    fn mul(self, rhs: Tuple) -> Self::Output {
-        let mut product: Tuple = Tuple::new();
-        product.x = self.data[0][0] * rhs.x + self.data[0][1] * rhs.y + self.data[0][2] * rhs.z + self.data[0][3] * rhs.w;
-        product.y = self.data[1][0] * rhs.x + self.data[1][1] * rhs.y + self.data[1][2] * rhs.z + self.data[1][3] * rhs.w;
-        product.z = self.data[2][0] * rhs.x + self.data[2][1] * rhs.y + self.data[2][2] * rhs.z + self.data[2][3] * rhs.w;
-        product.w = self.data[3][0] * rhs.x + self.data[3][1] * rhs.y + self.data[3][2] * rhs.z + self.data[3][3] * rhs.w;
-        product
+    fn mul(self, rhs: Tuple) -> Tuple {
+        let row = |i: usize| {
+            self.data[0][i] * rhs.x
+                + self.data[1][i] * rhs.y
+                + self.data[2][i] * rhs.z
+                + self.data[3][i] * rhs.w
+        };
+        Tuple {
+            x: row(0),
+            y: row(1),
+            z: row(2),
+            w: row(3),
+        }
     }
 }
-/* ========================================================================== */
 
-/* Useful operations ======================================================== */
 pub fn perspective(fov: f32, aspect_ratio: f32, near: f32, far: f32) -> Matrix {
     let f = (fov.to_radians() * 0.5).tan().recip();
     let mut m = Matrix::new();
@@ -260,3 +144,72 @@ pub fn perspective(fov: f32, aspect_ratio: f32, near: f32, far: f32) -> Matrix {
     m
 }
 /* ========================================================================== */
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tuple::{magnitude, point, vector};
+    use std::f32::consts::FRAC_PI_2;
+
+    fn close(a: Tuple, b: Tuple) {
+        assert!(magnitude(a - b) < 1e-5, "{a:?} != {b:?}");
+    }
+
+    #[test]
+    fn translation_affects_only_points() {
+        let t = Matrix::from_translation(vector(1., 2., 3.));
+        assert_eq!(t * Matrix::identity(), t);
+        assert_eq!(Matrix::identity() * t, t);
+        close(t * point(1., 0., 0.), point(2., 2., 3.));
+        close(t * vector(1., 0., 0.), vector(1., 0., 0.));
+    }
+
+    #[test]
+    fn rotations_follow_right_hand_rule() {
+        let x = vector(1., 0., 0.);
+        let y = vector(0., 1., 0.);
+        let z = vector(0., 0., 1.);
+        for (axis, v, expected) in [(x, y, z), (y, z, x), (z, x, y)] {
+            close(Matrix::from_axis_angle(axis, FRAC_PI_2) * v, expected);
+        }
+        let r = Matrix::from_axis_angle(normalize(vector(1., 2., 3.)), 1.3);
+        assert!((magnitude(r * x) - 1.).abs() < 1e-5);
+    }
+
+    #[test]
+    fn composition_applies_rightmost_transform_first() {
+        let t = Matrix::from_translation(vector(2., 0., 0.));
+        let r = Matrix::from_axis_angle(vector(0., 0., 1.), FRAC_PI_2);
+        let s = Matrix::from_scale(3.);
+        close(t * r * s * point(1., 0., 0.), point(2., 3., 0.));
+    }
+
+    #[test]
+    fn view_places_eye_at_origin_and_target_in_front() {
+        let eye = point(3., 1., 0.);
+        let target = point(0., 1., 0.);
+        let view = Matrix::look_at(eye, target, vector(0., 1., 0.));
+        close(view * eye, point(0., 0., 0.));
+        close(view * target, point(0., 0., -3.));
+    }
+
+    #[test]
+    fn perspective_maps_frustum_to_ndc() {
+        let p = perspective(90., 2., 1., 10.);
+        for (depth, z) in [(1., -1.), (10., 1.)] {
+            let clip = p * point(2. * depth, depth, -depth);
+            close(clip / clip.w, point(1., 1., z));
+        }
+    }
+
+    #[test]
+    fn vector_operations_are_finite_and_orthogonal() {
+        let zero = vector(0., 0., 0.);
+        close(normalize(zero), zero);
+        let a = vector(3., 4., 0.);
+        let b = vector(1., 2., 3.);
+        close(normalize(a), vector(0.6, 0.8, 0.));
+        assert!(dot(a, cross(a, b)).abs() < 1e-5);
+        assert!(dot(b, cross(a, b)).abs() < 1e-5);
+    }
+}

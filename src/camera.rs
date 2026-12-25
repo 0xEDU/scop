@@ -1,5 +1,8 @@
 use crate::tuple::{cross, normalize, Tuple};
-use crate::{matrices::Matrix, tuple::vector};
+use crate::{
+    matrices::Matrix,
+    tuple::{point, vector},
+};
 
 pub struct Camera {
     pub fov: f32,
@@ -20,7 +23,7 @@ pub struct Camera {
 impl Camera {
     pub fn new(width: u32, height: u32) -> Self {
         Self {
-            camera_position: vector(0., 0., -3.),
+            camera_position: point(0., 0., -3.),
             camera_front: vector(0., 0., -1.),
             camera_up: vector(0., 1., 0.),
             fov: 45.0,
