@@ -1,7 +1,8 @@
 # SCOP backlog
 
-**Next up — M2.** Parse the supplied OBJ files without opening a window.
-Keep the cube demo running until M3 connects imported geometry to the renderer.
+**M2 — ready for review.** Run `cargo run` to inspect the 42 logo or
+`cargo run -- path/to/model.obj` to inspect another model. Both commands
+print statistics and exit without opening a window. M3 restores rendering.
 
 Check off tasks as they are verified. Link each milestone's PR in its heading
 and mark the milestone complete when the PR merges. Estimates are rough hours
@@ -14,17 +15,18 @@ of focused work, excluding bonuses.
 - [x] Separate reusable geometry, demo assets, rendering and window I/O.
 - [x] Verify the textured cube demo, camera, wireframe toggle and resizing.
 
-## M2 — OBJ parser · 4–7 h
+## M2 — Demo removal and OBJ parser · 5–8 h · [PR #3](https://github.com/0xEDU/scop/pull/3)
 
-- [ ] Accept an OBJ path on the command line. Keep the no-argument demo until M3.
-- [ ] Parse positions, texture coordinates and normals into separate arrays.
-- [ ] Handle whitespace, comments and unsupported directives without panicking.
-- [ ] Support `v`, `v/vt`, `v//vn` and `v/vt/vn` face references, including negative indices.
-- [ ] Validate indices and triangulate convex polygons while preserving winding.
-- [ ] Report file errors clearly and include line numbers for malformed records.
-- [ ] Test missing and empty files, invalid references and all three supplied models.
+- [x] Remove the cube demo, its shaders and tutorial textures, and the image dependency.
+- [x] Accept an optional OBJ path, default to `resources/42.obj` and print model statistics.
+- [x] Parse positions, texture coordinates and normals into separate arrays.
+- [x] Handle whitespace, comments and unsupported directives without panicking.
+- [x] Support `v`, `v/vt`, `v//vn` and `v/vt/vn` face references, including negative indices.
+- [x] Validate indices and triangulate convex polygons while preserving winding.
+- [x] Report file errors clearly and include line numbers for malformed records.
+- [x] Test missing and empty files, invalid references and all three supplied models.
 
-**Done when** the parser works without OpenGL and `resources/42.obj` yields
+**Done when** the parser runs without an OpenGL context and `resources/42.obj` yields
 42 positions, 47 source faces and 76 triangles.
 
 ## M3 — Mesh processing and rendering · 3–5 h
@@ -32,7 +34,7 @@ of focused work, excluding bonuses.
 - [ ] Compute bounds, center the model and fit it into the initial view.
 - [ ] Generate missing normals and assign distinguishable shades of gray per face or triangle.
 - [ ] Convert indexed geometry into renderable vertices and upload the mesh.
-- [ ] Replace the default cube demo with the 42 logo and support other OBJ paths.
+- [ ] Restore the window and render the default logo or the model selected on the command line.
 
 **Done when** `cargo run -- resources/42.obj` displays the centered grayscale
 logo in perspective and another supplied model renders without code changes.
@@ -48,7 +50,7 @@ work independently of camera movement.
 
 ## M5 — Textures and transitions · 5–8 h
 
-- [ ] Implement a texture loader and remove the `image` dependency.
+- [ ] Implement a texture loader using the standard library.
 - [ ] Use imported UVs when available and generate them for models without UVs.
 - [ ] Include a cheerful texture for the defense.
 - [ ] Use one key to fade between grayscale and texture in both directions.
