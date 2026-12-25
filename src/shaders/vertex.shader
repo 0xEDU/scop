@@ -12,9 +12,10 @@ out vec3 Normal;
 out vec2 TexCoords;
 
 void main() {
-	FragPos = vec3(model * vec4(aPos, 1.0));
+	vec4 worldPosition = model * vec4(aPos, 1.0);
+	FragPos = worldPosition.xyz;
 	Normal = mat3(transpose(inverse(model))) * aNormal;
 	TexCoords = aTexCoords;
 
-	gl_Position = projection * view * model * vec4(FragPos, 1.0);
+	gl_Position = projection * view * worldPosition;
 }
