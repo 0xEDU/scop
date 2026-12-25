@@ -1,6 +1,3 @@
-extern crate glfw;
-extern crate image;
-
 mod camera;
 mod matrices;
 mod parser;
@@ -8,7 +5,6 @@ mod scene;
 mod shader;
 mod tuple;
 
-use c_str_macro::c_str;
 use camera::Camera;
 use gl::types::{GLfloat, GLsizei, GLsizeiptr};
 use glfw::{Action, Context, Glfw, GlfwReceiver, Key, PWindow, WindowEvent};
@@ -49,7 +45,7 @@ fn create_configured_window(glfw: &mut Glfw) -> (PWindow, GlfwReceiver<(f64, Win
     });
     window.make_current();
 
-    gl::load_with(|symbol| window.get_proc_address(symbol) as *const _);
+    gl::load_with(|symbol| window.get_proc_address(symbol).map_or(ptr::null(), |f| f as *const _));
 
     (window, events)
 }
@@ -232,8 +228,8 @@ fn main() {
         gl::GenerateMipmap(gl::TEXTURE_2D);
 
         shader.use_program();
-        shader.set_int(c_str!("material.diffuse"), 0);
-        shader.set_int(c_str!("material.specular"), 1);
+        shader.set_int(c"material.diffuse", 0);
+        shader.set_int(c"material.specular", 1);
 
         (vbo, vao, light_vao, diffuse_map, specular_map)
     };
@@ -246,54 +242,54 @@ fn main() {
 
             // object shader
             shader.use_program();
-            shader.set_tuple(c_str!("viewPos"), cam.camera_position);
-            shader.set_float(c_str!("material.shininess"), 32.);
+            shader.set_tuple(c"viewPos", cam.camera_position);
+            shader.set_float(c"material.shininess", 32.);
 
             // directional light
-            shader.set_vector(c_str!("dirLight.direction"), -0.2, -1.0, -0.3);
-            shader.set_vector(c_str!("dirLight.ambient"), 0.05, 0.05, 0.05);
-            shader.set_vector(c_str!("dirLight.diffuse"), 0.4, 0.4, 0.4);
-            shader.set_vector(c_str!("dirLight.specular"), 0.5, 0.5, 0.5);
+            shader.set_vector(c"dirLight.direction", -0.2, -1.0, -0.3);
+            shader.set_vector(c"dirLight.ambient", 0.05, 0.05, 0.05);
+            shader.set_vector(c"dirLight.diffuse", 0.4, 0.4, 0.4);
+            shader.set_vector(c"dirLight.specular", 0.5, 0.5, 0.5);
 
             // point light 1
-            shader.set_tuple(c_str!("pointLights[0].position"), point_light_positions[0]);
-            shader.set_vector(c_str!("pointLights[0].ambient"), 0.05, 0.05, 0.05);
-            shader.set_vector(c_str!("pointLights[0].diffuse"), 0.8, 0.8, 0.8);
-            shader.set_vector(c_str!("pointLights[0].specular"), 1.0, 1.0, 1.0);
-            shader.set_float(c_str!("pointLights[0].constant"), 1.0);
-            shader.set_float(c_str!("pointLights[0].linear"), 0.09);
-            shader.set_float(c_str!("pointLights[0].quadratic"), 0.032);
+            shader.set_tuple(c"pointLights[0].position", point_light_positions[0]);
+            shader.set_vector(c"pointLights[0].ambient", 0.05, 0.05, 0.05);
+            shader.set_vector(c"pointLights[0].diffuse", 0.8, 0.8, 0.8);
+            shader.set_vector(c"pointLights[0].specular", 1.0, 1.0, 1.0);
+            shader.set_float(c"pointLights[0].constant", 1.0);
+            shader.set_float(c"pointLights[0].linear", 0.09);
+            shader.set_float(c"pointLights[0].quadratic", 0.032);
             // point light 2
-            shader.set_tuple(c_str!("pointLights[1].position"), point_light_positions[1]);
-            shader.set_vector(c_str!("pointLights[1].ambient"), 0.05, 0.05, 0.05);
-            shader.set_vector(c_str!("pointLights[1].diffuse"), 0.8, 0.8, 0.8);
-            shader.set_vector(c_str!("pointLights[1].specular"), 1.0, 1.0, 1.0);
-            shader.set_float(c_str!("pointLights[1].constant"), 1.0);
-            shader.set_float(c_str!("pointLights[1].linear"), 0.09);
-            shader.set_float(c_str!("pointLights[1].quadratic"), 0.032);
+            shader.set_tuple(c"pointLights[1].position", point_light_positions[1]);
+            shader.set_vector(c"pointLights[1].ambient", 0.05, 0.05, 0.05);
+            shader.set_vector(c"pointLights[1].diffuse", 0.8, 0.8, 0.8);
+            shader.set_vector(c"pointLights[1].specular", 1.0, 1.0, 1.0);
+            shader.set_float(c"pointLights[1].constant", 1.0);
+            shader.set_float(c"pointLights[1].linear", 0.09);
+            shader.set_float(c"pointLights[1].quadratic", 0.032);
             // point light 3
-            shader.set_tuple(c_str!("pointLights[2].position"), point_light_positions[2]);
-            shader.set_vector(c_str!("pointLights[2].ambient"), 0.05, 0.05, 0.05);
-            shader.set_vector(c_str!("pointLights[2].diffuse"), 0.8, 0.8, 0.8);
-            shader.set_vector(c_str!("pointLights[2].specular"), 1.0, 1.0, 1.0);
-            shader.set_float(c_str!("pointLights[2].constant"), 1.0);
-            shader.set_float(c_str!("pointLights[2].linear"), 0.09);
-            shader.set_float(c_str!("pointLights[2].quadratic"), 0.032);
+            shader.set_tuple(c"pointLights[2].position", point_light_positions[2]);
+            shader.set_vector(c"pointLights[2].ambient", 0.05, 0.05, 0.05);
+            shader.set_vector(c"pointLights[2].diffuse", 0.8, 0.8, 0.8);
+            shader.set_vector(c"pointLights[2].specular", 1.0, 1.0, 1.0);
+            shader.set_float(c"pointLights[2].constant", 1.0);
+            shader.set_float(c"pointLights[2].linear", 0.09);
+            shader.set_float(c"pointLights[2].quadratic", 0.032);
             // point light 4
-            shader.set_tuple(c_str!("pointLights[3].position"), point_light_positions[3]);
-            shader.set_vector(c_str!("pointLights[3].ambient"), 0.05, 0.05, 0.05);
-            shader.set_vector(c_str!("pointLights[3].diffuse"), 0.8, 0.8, 0.8);
-            shader.set_vector(c_str!("pointLights[3].specular"), 1.0, 1.0, 1.0);
-            shader.set_float(c_str!("pointLights[3].constant"), 1.0);
-            shader.set_float(c_str!("pointLights[3].linear"), 0.09);
-            shader.set_float(c_str!("pointLights[3].quadratic"), 0.032);
+            shader.set_tuple(c"pointLights[3].position", point_light_positions[3]);
+            shader.set_vector(c"pointLights[3].ambient", 0.05, 0.05, 0.05);
+            shader.set_vector(c"pointLights[3].diffuse", 0.8, 0.8, 0.8);
+            shader.set_vector(c"pointLights[3].specular", 1.0, 1.0, 1.0);
+            shader.set_float(c"pointLights[3].constant", 1.0);
+            shader.set_float(c"pointLights[3].linear", 0.09);
+            shader.set_float(c"pointLights[3].quadratic", 0.032);
 
             // camera transformation
-            shader.set_matrix(c_str!("view"), &cam.look_at());
+            shader.set_matrix(c"view", &cam.look_at());
 
             // projection transformation
             shader.set_matrix(
-                c_str!("projection"),
+                c"projection",
                 &perspective(
                     cam.fov,
                     WINDOW_WIDTH as f32 / WINDOW_HEIGHT as f32,
@@ -314,7 +310,7 @@ fn main() {
                 let model = Matrix::from_translation(*cube_position);
                 let angle: f32 = 20. * i as f32;
                 shader.set_matrix(
-                    c_str!("model"),
+                    c"model",
                     &(Matrix::from_axis_angle(normalize(vector(1.0, 0.3, 0.5)), angle) * model),
                 );
                 gl::DrawArrays(gl::TRIANGLES, 0, 36);
@@ -323,11 +319,11 @@ fn main() {
             light_shader.use_program();
 
             // light view
-            light_shader.set_matrix(c_str!("view"), &cam.look_at());
+            light_shader.set_matrix(c"view", &cam.look_at());
 
             // light projection
             light_shader.set_matrix(
-                c_str!("projection"),
+                c"projection",
                 &perspective(
                     cam.fov,
                     WINDOW_WIDTH as f32 / WINDOW_HEIGHT as f32,
@@ -341,7 +337,7 @@ fn main() {
             for (_, point_light) in point_light_positions.iter().enumerate() {
                 let model = Matrix::from_translation(*point_light);
                 let model = Matrix::from_scale(0.2) * model;
-                light_shader.set_matrix(c_str!("model"), &model);
+                light_shader.set_matrix(c"model", &model);
                 gl::DrawArrays(gl::TRIANGLES, 0, 36);
             }
 

@@ -2,9 +2,6 @@ use std::fmt;
 use std::ops;
 
 
-use cgmath::Angle;
-use cgmath::Deg;
-use cgmath::Rad;
 
 use crate::tuple::cross;
 use crate::tuple::dot;
@@ -80,7 +77,7 @@ impl Matrix {
 
     pub fn from_axis_angle(axis: Vector, angle: f32) -> Self {
         let mut m = Matrix::new();
-        let (s, c) = Rad(angle).sin_cos();
+        let (s, c) = angle.sin_cos();
         let _1subc = 1. - c;
         m.data[0][0] = _1subc * axis.x * axis.x + c;
         m.data[0][1] = _1subc * axis.x * axis.y + s * axis.z;
@@ -253,7 +250,7 @@ impl ops::Mul<Tuple> for Matrix {
 
 /* Useful operations ======================================================== */
 pub fn perspective(fov: f32, aspect_ratio: f32, near: f32, far: f32) -> Matrix {
-    let f = Deg(fov / 2.).cot();
+    let f = (fov.to_radians() * 0.5).tan().recip();
     let mut m = Matrix::new();
     m.data[0][0] = f / aspect_ratio;
     m.data[1][1] = f;
