@@ -1,4 +1,4 @@
-use super::{Model, ObjError};
+use super::{FaceVertex, Model, ObjError};
 use crate::geometry::Vec3;
 use std::io::BufRead;
 
@@ -32,6 +32,14 @@ fn parse_record(model: &mut Model, record: &str) -> Result<(), String> {
             let [x, y, z] = components("vn", fields, 3)?;
             model.normals.push(Vec3::new(x, y, z));
         }
+        Some("f") => {
+            let face = fields
+                .map(|field| face_vertex(model, field))
+                .collect::<Result<Vec<_>, _>>()?;
+            let triangle = face.try_into().map_err(|_| "expected a triangular face")?;
+            model.triangles.push(triangle);
+            model.face_count += 1;
+        }
         _ => {}
     }
     Ok(())
@@ -59,6 +67,40 @@ fn components<'a, const N: usize>(
         return Err(format!("{kind} requires at least {minimum} components"));
     }
     Ok(values)
+}
+
+fn face_vertex(model: &Model, field: &str) -> Result<FaceVertex, String> {
+    let mut parts = field.split('/');
+    let (position, uv, normal) = match (parts.next(), parts.next(), parts.next(), parts.next()) {
+        (Some(p), None, None, None) => (p, None, None),
+        (Some(p), Some(t), None, None) => (p, Some(t), None),
+        (Some(p), Some(""), Some(n), None) => (p, None, Some(n)),
+        (Some(p), Some(t), Some(n), None) => (p, Some(t), Some(n)),
+        _ => return Err(format!("invalid face reference '{field}'")),
+    };
+    Ok(FaceVertex {
+        position: index(position, model.positions.len(), "position")?,
+        tex_coord: uv
+            .map(|t| index(t, model.tex_coords.len(), "texture"))
+            .transpose()?,
+        normal: normal
+            .map(|n| index(n, model.normals.len(), "normal"))
+            .transpose()?,
+    })
+}
+
+fn index(field: &str, len: usize, kind: &str) -> Result<usize, String> {
+    let value = field
+        .parse::<isize>()
+        .map_err(|_| format!("invalid {kind} index '{field}'"))?;
+    let resolved = if value < 0 {
+        len.checked_sub(value.unsigned_abs())
+    } else {
+        (value as usize).checked_sub(1)
+    };
+    resolved
+        .filter(|&i| i < len)
+        .ok_or_else(|| format!("{kind} index {value} out of bounds ({len} available)"))
 }
 
 #[cfg(test)]
@@ -92,6 +134,67 @@ mod tests {
                     Err(ObjError::Record { line: 3, .. })
                 ),
                 "{record}"
+            );
+        }
+    }
+
+    const ATTRIBUTES: &str = "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvn 0 0 1\n";
+
+    #[test]
+    fn resolves_each_index_against_its_own_array_at_the_face() {
+        let input = format!(
+            "{ATTRIBUTES}f 1 2/1 3//1\nf -3/-2/-1 -2/-1/-1 -1/1/1\nv 0 0 1\nvt 1 1\nvn 1 0 0"
+        );
+        let model = parse(input.as_bytes()).unwrap();
+        let vertex = |position, tex_coord, normal| FaceVertex {
+            position,
+            tex_coord,
+            normal,
+        };
+        assert_eq!(
+            model.triangles[0],
+            [
+                vertex(0, None, None),
+                vertex(1, Some(0), None),
+                vertex(2, None, Some(0))
+            ]
+        );
+        assert_eq!(
+            model.triangles[1],
+            [
+                vertex(0, Some(0), Some(0)),
+                vertex(1, Some(1), Some(0)),
+                vertex(2, Some(0), Some(0))
+            ]
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_references() {
+        for field in [
+            "0",
+            "4",
+            "-4",
+            "1/3",
+            "1//-2",
+            "1/0",
+            "1//0",
+            "1/",
+            "1//",
+            "1/1/",
+            "/1/1",
+            "1/2/1/1",
+            "abc",
+            "999999999999999999999",
+            "-9223372036854775808",
+        ] {
+            let input = format!("{ATTRIBUTES}f 1 2 {field}");
+            assert!(
+                matches!(
+                    parse(input.as_bytes()),
+                    Err(ObjError::Record { line: 7, .. })
+                ),
+                "{field}"
             );
         }
     }
