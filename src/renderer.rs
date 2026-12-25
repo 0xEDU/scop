@@ -49,6 +49,11 @@ impl Renderer {
         Ok(mesh)
     }
 
+    pub fn set_wireframe(&self, enabled: bool) {
+        let mode = if enabled { gl::LINE } else { gl::FILL };
+        unsafe { gl::PolygonMode(gl::FRONT_AND_BACK, mode) }
+    }
+
     pub fn begin_frame(&self, width: i32, height: i32) {
         unsafe {
             gl::Viewport(0, 0, width, height);

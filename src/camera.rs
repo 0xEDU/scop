@@ -1,30 +1,25 @@
 use crate::geometry::{Mat4, Vec3};
+
 pub struct Camera {
     pub fov: f32,
     pub camera_position: Vec3,
     pub camera_front: Vec3,
     camera_up: Vec3,
     sensitivity: f32,
-    last_x: f32,
-    last_y: f32,
     yaw: f32,
     pitch: f32,
-    first_mouse: bool,
 }
 
 impl Camera {
-    pub fn new(width: u32, height: u32) -> Self {
+    pub fn new() -> Self {
         Self {
             camera_position: Vec3::new(0., 0., -3.),
             camera_front: Vec3::new(0., 0., -1.),
             camera_up: Vec3::new(0., 1., 0.),
             fov: 45.0,
             sensitivity: 0.1,
-            last_x: (width / 2) as f32,
-            last_y: (height / 2) as f32,
             yaw: -90.,
             pitch: 0.,
-            first_mouse: true,
         }
     }
 
@@ -36,18 +31,12 @@ impl Camera {
         )
     }
 
-    pub fn handle_cursor(&mut self, xpos: f32, ypos: f32) {
-        if self.first_mouse {
-            self.last_x = xpos;
-            self.last_y = ypos;
-            self.first_mouse = false;
+    pub fn rotate(&mut self, [dx, dy]: [f32; 2]) {
+        if dx == 0. && dy == 0. {
+            return;
         }
-        let xoffset = xpos - self.last_x;
-        let yoffset = self.last_y - ypos;
-        self.last_x = xpos;
-        self.last_y = ypos;
-        self.yaw += xoffset * self.sensitivity;
-        self.pitch -= yoffset * self.sensitivity;
+        self.yaw += dx * self.sensitivity;
+        self.pitch += dy * self.sensitivity;
         self.pitch = self.pitch.clamp(-89., 89.);
         let (sy, cy) = self.yaw.to_radians().sin_cos();
         let (sp, cp) = self.pitch.to_radians().sin_cos();
@@ -56,7 +45,7 @@ impl Camera {
         self.camera_up = right.cross(self.camera_front).normalize();
     }
 
-    pub fn handle_scroll(&mut self, yoffset: f32) {
+    pub fn zoom(&mut self, yoffset: f32) {
         self.fov = (self.fov - yoffset).clamp(1., 45.);
     }
 
@@ -74,8 +63,8 @@ mod tests {
 
     #[test]
     fn movement_depends_on_elapsed_time() {
-        let mut a = Camera::new(800, 600);
-        let mut b = Camera::new(800, 600);
+        let mut a = Camera::new();
+        let mut b = Camera::new();
         a.move_by(1., 0., 1.);
         for _ in 0..60 {
             b.move_by(1., 0., 1. / 60.);
@@ -85,11 +74,21 @@ mod tests {
     }
 
     #[test]
+    fn cursor_deltas_rotate_and_clamp_pitch() {
+        let mut cam = Camera::new();
+        cam.rotate([900., 0.]);
+        assert!((cam.camera_front - Vec3::new(1., 0., 0.)).length() < 1e-5);
+        cam.rotate([0., -1000.]);
+        assert_eq!(cam.pitch, -89.);
+        assert!(cam.camera_front.dot(cam.camera_up).abs() < 1e-5);
+    }
+
+    #[test]
     fn zoom_stays_in_projection_range() {
-        let mut cam = Camera::new(800, 600);
-        cam.handle_scroll(100.);
+        let mut cam = Camera::new();
+        cam.zoom(100.);
         assert_eq!(cam.fov, 1.);
-        cam.handle_scroll(-100.);
+        cam.zoom(-100.);
         assert_eq!(cam.fov, 45.);
     }
 }

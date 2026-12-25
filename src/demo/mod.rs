@@ -78,7 +78,8 @@ impl Demo {
         })
     }
 
-    pub fn draw(&self, cam: &Camera, projection: &Mat4, width: i32, height: i32) {
+    pub fn draw(&self, cam: &Camera, projection: &Mat4, width: i32, height: i32, wireframe: bool) {
+        self.renderer.set_wireframe(wireframe);
         self.renderer.begin_frame(width, height);
         let view = cam.look_at();
         for shader in [&self.light, &self.shader] {
