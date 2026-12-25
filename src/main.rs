@@ -1,7 +1,7 @@
 pub mod camera;
 pub mod geometry;
 pub mod io;
-pub mod obj;
+pub mod parser;
 pub mod renderer;
 pub mod shader;
 
@@ -16,8 +16,8 @@ fn run() -> Result<(), String> {
     if args.next().is_some() {
         return Err("Usage: scop [model.obj]".into());
     }
-    let model = obj::load(&path).map_err(|error| match error {
-        obj::ObjError::Record { .. } => format!("{}:{error}", path.display()),
+    let model = parser::load(&path).map_err(|error| match error {
+        parser::ObjError::Record { .. } => format!("{}:{error}", path.display()),
         _ => format!("{}: {error}", path.display()),
     })?;
     println!("Model: {}", path.display());
