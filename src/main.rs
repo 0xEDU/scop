@@ -50,7 +50,7 @@ fn create_configured_window(glfw: &mut Glfw) -> (PWindow, GlfwReceiver<(f64, Win
     (window, events)
 }
 
-fn main() {
+fn main() -> Result<(), String> {
     // Init OpenGL
     let mut glfw = glfw::init(glfw::fail_on_errors).unwrap();
 
@@ -97,14 +97,14 @@ fn main() {
     ];
 
     // We need to write manually at least 2 shaders: vertex shader and fragment shader
-    let mut shader = Shader::new(
+    let shader = Shader::new(
         "./src/shaders/vertex.shader",
         "./src/shaders/fragment.shader",
-    );
-    let mut light_shader = Shader::new(
+    )?;
+    let light_shader = Shader::new(
         "./src/shaders/light_vertex.shader",
         "./src/shaders/light_fragment.shader",
-    );
+    )?;
     let mut cam = Camera::new(WINDOW_WIDTH, WINDOW_HEIGHT);
     let parser = Parser::new("./resources/42.obj").unwrap();
     let scene: Scene = parser.generate_scene().unwrap();
@@ -236,6 +236,12 @@ fn main() {
 
     while !window.should_close() {
         cam.update_delta_time(glfw.get_time() as f32);
+        let (width, height) = window.get_framebuffer_size();
+        if width <= 0 || height <= 0 {
+            glfw.wait_events();
+            continue;
+        }
+        let projection = perspective(cam.fov, width as f32 / height as f32, 0.1, 100.);
         unsafe {
             gl::ClearColor(0.1 as f32, 0.1 as f32, 0.1 as f32, 1.0 as f32);
             gl::Clear(gl::COLOR_BUFFER_BIT | gl::DEPTH_BUFFER_BIT);
@@ -290,12 +296,7 @@ fn main() {
             // projection transformation
             shader.set_matrix(
                 c"projection",
-                &perspective(
-                    cam.fov,
-                    WINDOW_WIDTH as f32 / WINDOW_HEIGHT as f32,
-                    0.1,
-                    100.,
-                ),
+                &projection,
             );
 
             gl::ActiveTexture(gl::TEXTURE0);
@@ -308,10 +309,10 @@ fn main() {
             gl::BindVertexArray(vao);
             for (i, cube_position) in cube_positions.iter().enumerate() {
                 let model = Matrix::from_translation(*cube_position);
-                let angle: f32 = 20. * i as f32;
+                let angle: f32 = (20. * i as f32).to_radians();
                 shader.set_matrix(
                     c"model",
-                    &(Matrix::from_axis_angle(normalize(vector(1.0, 0.3, 0.5)), angle) * model),
+                    &(model * Matrix::from_axis_angle(normalize(vector(1.0, 0.3, 0.5)), angle)),
                 );
                 gl::DrawArrays(gl::TRIANGLES, 0, 36);
             }
@@ -324,19 +325,14 @@ fn main() {
             // light projection
             light_shader.set_matrix(
                 c"projection",
-                &perspective(
-                    cam.fov,
-                    WINDOW_WIDTH as f32 / WINDOW_HEIGHT as f32,
-                    0.1,
-                    100.,
-                ),
+                &projection,
             );
 
             // light model
             gl::BindVertexArray(light_vao);
             for (_, point_light) in point_light_positions.iter().enumerate() {
                 let model = Matrix::from_translation(*point_light);
-                let model = Matrix::from_scale(0.2) * model;
+                let model = model * Matrix::from_scale(0.2);
                 light_shader.set_matrix(c"model", &model);
                 gl::DrawArrays(gl::TRIANGLES, 0, 36);
             }
@@ -352,6 +348,7 @@ fn main() {
         gl::DeleteVertexArrays(1, &vao);
         gl::DeleteBuffers(1, &vbo);
     }
+    Ok(())
 }
 
 fn handle_window_events(
