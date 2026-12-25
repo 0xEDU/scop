@@ -1,4 +1,6 @@
-use super::*;
+use super::{load, obj::parse, FaceVertex, ObjError};
+use crate::geometry::Vec3;
+use std::path::Path;
 
 #[test]
 fn reads_independent_attributes_and_ignores_metadata() {
