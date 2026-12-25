@@ -1,4 +1,7 @@
-mod vec3;
-pub use vec3::Vec3;
 mod mat4;
+mod vec3;
+mod vertex;
+
 pub use mat4::Mat4;
+pub use vec3::Vec3;
+pub use vertex::Vertex;

@@ -1,12 +1,8 @@
-use crate::{geometry::Mat4, shader::Shader};
+use crate::{
+    geometry::{Mat4, Vertex},
+    shader::Shader,
+};
 use std::mem::{offset_of, size_of, size_of_val};
-
-#[repr(C)]
-pub struct Vertex {
-    pub position: [f32; 3],
-    pub normal: [f32; 3],
-    pub uv: [f32; 2],
-}
 
 pub struct Renderer {
     vao: u32,
