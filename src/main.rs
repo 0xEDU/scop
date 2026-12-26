@@ -1,9 +1,11 @@
 pub mod camera;
 pub mod geometry;
 pub mod io;
+pub mod mesh;
 pub mod parser;
 pub mod renderer;
 pub mod shader;
+pub mod viewer;
 
 use std::{env, path::PathBuf, process::ExitCode};
 
@@ -20,13 +22,8 @@ fn run() -> Result<(), String> {
         parser::ObjError::Record { .. } => format!("{}:{error}", path.display()),
         _ => format!("{}: {error}", path.display()),
     })?;
-    println!("Model: {}", path.display());
-    println!("Positions: {}", model.positions.len());
-    println!("Texture coordinates: {}", model.tex_coords.len());
-    println!("Normals: {}", model.normals.len());
-    println!("Faces: {}", model.face_count);
-    println!("Triangles: {}", model.triangles.len());
-    Ok(())
+    let vertices = mesh::build(&model).map_err(|error| format!("{}: {error}", path.display()))?;
+    viewer::run(&vertices)
 }
 
 fn main() -> ExitCode {
