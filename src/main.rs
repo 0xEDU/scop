@@ -1,6 +1,7 @@
 pub mod camera;
 pub mod geometry;
 pub mod io;
+pub mod mesh;
 pub mod parser;
 pub mod renderer;
 pub mod shader;
