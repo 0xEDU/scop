@@ -75,3 +75,27 @@ fn skips_zero_area_triangles_and_requires_a_drawable_mesh() {
     model.triangles.remove(0);
     assert!(build(&model).is_err());
 }
+
+#[test]
+fn supplied_models_produce_finite_unit_meshes() {
+    for (file, count) in [
+        ("42.obj", 228),
+        ("teapot.obj", 18960),
+        ("teapot2.obj", 18960),
+    ] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join(file);
+        let model = crate::parser::load(&path).unwrap();
+        let vertices = build(&model).unwrap();
+        assert_eq!(vertices.len(), count, "{file}");
+        let mut radius = 0_f32;
+        for v in vertices {
+            let distance = v.position.length();
+            assert!(distance.is_finite() && distance <= 1. + 1e-5, "{file}");
+            radius = radius.max(distance);
+            assert!((v.normal.length() - 1.).abs() < 1e-5, "{file}");
+        }
+        assert!((radius - 1.).abs() < 1e-5, "{file}");
+    }
+}

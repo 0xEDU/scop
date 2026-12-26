@@ -17,6 +17,10 @@ fn reports_failures_on_stderr() {
             &["tests/fixtures/invalid.obj"],
             "tests/fixtures/invalid.obj:4: position index 4 out of bounds (3 available)",
         ),
+        (
+            &["tests/fixtures/degenerate.obj"],
+            "tests/fixtures/degenerate.obj: model contains no non-degenerate triangles",
+        ),
         (&["one.obj", "two.obj"], "Usage: scop [model.obj]"),
     ] {
         let result = scop(args);
