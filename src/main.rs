@@ -5,6 +5,7 @@ pub mod mesh;
 pub mod parser;
 pub mod renderer;
 pub mod shader;
+pub mod viewer;
 
 use std::{env, path::PathBuf, process::ExitCode};
 

@@ -1,7 +1,4 @@
-use crate::{
-    geometry::{Mat4, Vertex},
-    shader::Shader,
-};
+use crate::geometry::Vertex;
 use std::mem::{offset_of, size_of, size_of_val};
 
 pub struct Renderer {
@@ -62,9 +59,7 @@ impl Renderer {
         }
     }
 
-    pub fn draw(&self, shader: &Shader, model: &Mat4) {
-        shader.use_program();
-        shader.set_matrix(c"model", model);
+    pub fn draw(&self) {
         unsafe {
             gl::BindVertexArray(self.vao);
             gl::DrawArrays(gl::TRIANGLES, 0, self.count);
