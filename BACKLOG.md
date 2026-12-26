@@ -1,8 +1,7 @@
 # SCOP backlog
 
-**M2 — ready for review.** Run `cargo run` to inspect the 42 logo or
-`cargo run -- path/to/model.obj` to inspect another model. Both commands
-print statistics and exit without opening a window. M3 restores rendering.
+**Next up — M3.** Connect imported geometry to the renderer and display
+the default logo or a supplied OBJ model in perspective.
 
 Check off tasks as they are verified. Link each milestone's PR in its heading
 and mark the milestone complete when the PR merges. Estimates are rough hours
@@ -15,7 +14,7 @@ of focused work, excluding bonuses.
 - [x] Separate reusable geometry, demo assets, rendering and window I/O.
 - [x] Verify the textured cube demo, camera, wireframe toggle and resizing.
 
-## M2 — Demo removal and OBJ parser · 5–8 h · [PR #3](https://github.com/0xEDU/scop/pull/3)
+## M2 — Demo removal and OBJ parser · 5–8 h · [Merged in #3](https://github.com/0xEDU/scop/pull/3)
 
 - [x] Remove the cube demo, its shaders and tutorial textures, and the image dependency.
 - [x] Accept an optional OBJ path, default to `resources/42.obj` and print model statistics.
@@ -29,7 +28,7 @@ of focused work, excluding bonuses.
 **Done when** the parser runs without an OpenGL context and `resources/42.obj` yields
 42 positions, 47 source faces and 76 triangles.
 
-## M3 — Mesh processing and rendering · 3–5 h
+## M3 — Mesh processing and rendering · 4–6 h
 
 - [ ] Compute bounds, center the model and fit it into the initial view.
 - [ ] Generate missing normals and assign distinguishable shades of gray per face or triangle.
