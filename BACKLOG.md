@@ -1,8 +1,9 @@
 # SCOP backlog
 
-**M2 — ready for review.** Run `cargo run` to inspect the 42 logo or
-`cargo run -- path/to/model.obj` to inspect another model. Both commands
-print statistics and exit without opening a window. M3 restores rendering.
+**M3 — ready for review.** Run `cargo run` for the 42 logo or
+`cargo run -- path/to/model.obj` for another model. Use WASD to move,
+the mouse to look around and the wheel to zoom. P toggles wireframe,
+Enter releases the cursor and Escape exits.
 
 Check off tasks as they are verified. Link each milestone's PR in its heading
 and mark the milestone complete when the PR merges. Estimates are rough hours
@@ -15,7 +16,7 @@ of focused work, excluding bonuses.
 - [x] Separate reusable geometry, demo assets, rendering and window I/O.
 - [x] Verify the textured cube demo, camera, wireframe toggle and resizing.
 
-## M2 — Demo removal and OBJ parser · 5–8 h · [PR #3](https://github.com/0xEDU/scop/pull/3)
+## M2 — Demo removal and OBJ parser · 5–8 h · [Merged in #3](https://github.com/0xEDU/scop/pull/3)
 
 - [x] Remove the cube demo, its shaders and tutorial textures, and the image dependency.
 - [x] Accept an optional OBJ path, default to `resources/42.obj` and print model statistics.
@@ -29,15 +30,18 @@ of focused work, excluding bonuses.
 **Done when** the parser runs without an OpenGL context and `resources/42.obj` yields
 42 positions, 47 source faces and 76 triangles.
 
-## M3 — Mesh processing and rendering · 3–5 h
+## M3 — Mesh processing and rendering · 4–6 h · [PR #4](https://github.com/0xEDU/scop/pull/4)
 
-- [ ] Compute bounds, center the model and fit it into the initial view.
-- [ ] Generate missing normals and assign distinguishable shades of gray per face or triangle.
-- [ ] Convert indexed geometry into renderable vertices and upload the mesh.
-- [ ] Restore the window and render the default logo or the model selected on the command line.
+- [x] Compute bounds, center the model and fit it into the initial view.
+- [x] Generate missing normals and assign distinguishable shades of gray per triangle.
+- [x] Convert indexed geometry into renderable vertices and upload the mesh.
+- [x] Restore the window and render the default logo or the model selected on the command line.
 
 **Done when** `cargo run -- resources/42.obj` displays the centered grayscale
 logo in perspective and another supplied model renders without code changes.
+
+Verified all three supplied models in the release build. See the
+[logo](docs/m3/logo.png) and [teapot](docs/m3/teapot.png) screenshots.
 
 ## M4 — Object transformations · 2–3 h
 

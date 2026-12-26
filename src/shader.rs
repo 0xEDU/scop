@@ -1,7 +1,7 @@
 use crate::geometry::{Mat4, Vec3};
 use std::{
     ffi::{CStr, CString},
-    fs, ptr,
+    ptr,
 };
 
 struct Stage(u32);
@@ -13,9 +13,8 @@ impl Drop for Stage {
 }
 
 impl Stage {
-    fn compile(path: &str, kind: u32) -> Result<Self, String> {
-        let bytes = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-        let source = CString::new(bytes).map_err(|e| format!("{path}: {e}"))?;
+    fn compile(name: &str, source: &str, kind: u32) -> Result<Self, String> {
+        let source = CString::new(source).map_err(|e| format!("{name}: {e}"))?;
         unsafe {
             let stage = Stage(gl::CreateShader(kind));
             gl::ShaderSource(stage.0, 1, &source.as_ptr(), ptr::null());
@@ -28,7 +27,7 @@ impl Stage {
                 let mut log = vec![0u8; size as usize];
                 gl::GetShaderInfoLog(stage.0, size, ptr::null_mut(), log.as_mut_ptr().cast());
                 return Err(format!(
-                    "Compiling {path}: {}",
+                    "Compiling {name}: {}",
                     String::from_utf8_lossy(&log).trim_end_matches('\0')
                 ));
             }
@@ -48,9 +47,9 @@ impl Drop for Shader {
 }
 
 impl Shader {
-    pub fn new(vertex_path: &str, fragment_path: &str) -> Result<Self, String> {
-        let vertex = Stage::compile(vertex_path, gl::VERTEX_SHADER)?;
-        let fragment = Stage::compile(fragment_path, gl::FRAGMENT_SHADER)?;
+    pub fn new(vertex_source: &str, fragment_source: &str) -> Result<Self, String> {
+        let vertex = Stage::compile("vertex shader", vertex_source, gl::VERTEX_SHADER)?;
+        let fragment = Stage::compile("fragment shader", fragment_source, gl::FRAGMENT_SHADER)?;
         unsafe {
             let program = Self {
                 id: gl::CreateProgram(),
@@ -68,7 +67,7 @@ impl Shader {
                 let mut log = vec![0u8; size as usize];
                 gl::GetProgramInfoLog(program.id, size, ptr::null_mut(), log.as_mut_ptr().cast());
                 return Err(format!(
-                    "Linking {vertex_path} and {fragment_path}: {}",
+                    "Linking shader program: {}",
                     String::from_utf8_lossy(&log).trim_end_matches('\0')
                 ));
             }
